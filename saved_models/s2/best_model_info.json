@@ -1,0 +1,6 @@
+{
+    "best_model": "trigram",
+    "validation_perplexity": 108.9278,
+    "test_perplexity": 107.7965,
+    "discount": 0.8
+}

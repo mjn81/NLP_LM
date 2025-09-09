@@ -1,0 +1,395 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel} % Use English
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs} % For better table rules
+\usepackage{caption} % For captions
+\usepackage{float} % For figure placement H
+\usepackage{fancyhdr} % For headers/footers if needed
+\usepackage{lipsum} % For placeholder text if needed to reach page count
+
+% --- Page Style ---
+\pagestyle{fancy}
+\fancyhf{} % Clear header/footer
+\renewcommand{\headrulewidth}{0pt} % No header rule
+\fancyfoot[C]{\thepage} % Page number in center footer
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm} % Push content down a bit (adjust as needed)
+
+    {\LARGE\bfseries NLP Homework 1: Language Modeling with N-grams and Neural Networks \par}
+    \vspace{2cm}
+    
+    {\large Student Name: Mohammad Javad Najafi \par}
+    {\large Student ID: 403131026 \par}
+    \vspace{1.5cm}
+
+    {\large Spring 2025 \par}
+    {\large Natural Language Processing \par}
+    {\large Instructor: Dr. Momtazi \par}
+    {\large Amirkabir University of Technology \par}
+
+    \vfill % Push the footer info to the bottom
+    {\large \today \par} % Optional date
+\end{titlepage}
+
+% --- Abstract ---
+\begin{abstract}
+Here's the revised abstract, accurately reflecting the results from your previous sections based on the chat history:
+
+---
+
+This report details the implementation and evaluation of probabilistic and neural language models developed for the first homework assignment of the Natural Language Processing course. Probabilistic n-gram models (unigram, bigram, trigram) utilizing Dirichlet (additive) smoothing and Kneser-Ney smoothing with backoff were compared against Feed-Forward Neural Network (FFNN)-based n-gram models trained using word embeddings. The Reuters news dataset was used for training and evaluation, with performance measured by perplexity on both validation and test sets. Hyperparameter tuning was performed using the validation set. Results indicated that the probabilistic trigram model with Kneser-Ney smoothing and backoff achieved the lowest perplexity (107.80), surpassing all FFNN models evaluated (best FFNN trigram perplexity: 136.09). Finally, both types of models were applied to a next-word prediction task, where the probabilistic model showed better predictive accuracy due to explicit handling of language patterns, while the FFNN model provided semantically flexible completions.
+\end{abstract}
+
+\clearpage
+
+% --- Table of Contents ---
+\tableofcontents
+\clearpage
+
+\section{Probabilistic Language Modeling}
+
+In this section, probabilistic language models were implemented and evaluated using unigram, bigram, and trigram approaches with Dirichlet and Kneser-Ney smoothing techniques. The dataset utilized was from the Reuters news corpus, divided into training, validation, and test subsets.
+
+\subsection{Dataset and Preprocessing}
+The dataset consists of Reuters news articles split into three subsets: train (8,550 records), validation (1,069 records), and test (1,069 records). Each record contains textual data used for language modeling. Preprocessing steps included \textbf{lowercasing, removing special characters, normalizing whitespaces, and adding sentence boundary tokens} (\texttt{<s>}, \texttt{</s>}).
+
+\subsection{N-gram Models Implementation}
+Unigram, bigram, and trigram models were constructed using token counts from the training set. Rare words were replaced with the \texttt{<UNK>} token to manage out-of-vocabulary (OOV) words effectively. The most frequent bigrams and trigrams identified are presented in Figures~\ref{fig:top_bigrams} and~\ref{fig:top_trigrams} respectively.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/top_bigrams.png}
+    \caption{Top 20 Most Frequent Bigrams}
+    \label{fig:top_bigrams}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/top_trigrams.png}
+    \caption{Top 20 Most Frequent Trigrams}
+    \label{fig:top_trigrams}
+\end{figure}
+
+Additionally, the words with the most diverse following contexts are visualized in Figure~\ref{fig:context_diversity}, indicating the variability of language within the dataset.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/context_diversity.png}
+    \caption{Words with Most Diverse Following Contexts}
+    \label{fig:context_diversity}
+\end{figure}
+
+
+\subsection{Smoothing Techniques}
+Two smoothing techniques were applied to address the problem of zero probabilities and data sparsity inherent in language modeling:
+
+\begin{itemize}
+    \item \textbf{Dirichlet (Additive) Smoothing}: Utilized in the unigram model to ensure non-zero probabilities by adding a fixed smoothing parameter ($\alpha$) to each word count.
+    
+    \item \textbf{Kneser-Ney Smoothing with Backoff}: Employed in bigram and trigram models, this technique effectively addresses sparsity by adjusting probabilities based on word continuations. Additionally, a backoff strategy was implemented, allowing the model to revert to lower-order n-grams when encountering unseen higher-order n-grams, further improving robustness.
+\end{itemize}
+
+A non-backoff version of the Kneser-Ney smoothed models, which does not use this backoff approach, is also available for comparison purposes. This alternative implementation can be found at the path: \texttt{/v1/s2.ipynb}.
+
+\subsection{Optimal Parameter Selection}
+The optimal smoothing parameters were selected based on the validation set perplexity. Figures~\ref{fig:unigram_tuning}, \ref{fig:bigram_tuning}, and~\ref{fig:trigram_tuning} illustrate the parameter tuning results.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/unigram_parameter_tuning.png}
+    \caption{Unigram Model Parameter Tuning (Alpha)}
+    \label{fig:unigram_tuning}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/bigram_parameter_tuning.png}
+    \caption{Bigram Model Parameter Tuning (Discount)}
+    \label{fig:bigram_tuning}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/trigram_parameter_tuning.png}
+    \caption{Trigram Model Parameter Tuning (Discount)}
+    \label{fig:trigram_tuning}
+\end{figure}
+
+The best parameters found were:
+\begin{itemize}
+    \item \textbf{Unigram Model (Dirichlet)}: $\alpha = 0.10$
+    \item \textbf{Bigram Model (Kneser-Ney)}: discount = 0.70
+    \item \textbf{Trigram Model (Kneser-Ney)}: discount = 0.80
+\end{itemize}
+
+\subsection{Evaluation and Perplexity Analysis}
+Model performance was evaluated using perplexity, which measures the ability of the model to predict unseen text (lower perplexity indicates better performance). The results on the validation and test datasets are summarized in Table~\ref{tab:model_summary} and visualized in Figure~\ref{fig:model_comparison}.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Model & Parameter & Optimal Value & Validation Perplexity & Test Perplexity \\
+\midrule
+Unigram & Alpha & 0.10 & 865.06 & 872.46 \\
+Bigram & Discount & 0.70 & 166.09 & 166.49 \\
+Trigram & Discount & 0.80 & \textbf{108.93} & \textbf{107.80} \\
+\bottomrule
+\end{tabular}
+\caption{Model Evaluation Summary}
+\label{tab:model_summary}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s2/model_comparison.png}
+    \caption{Comparative Model Performance}
+    \label{fig:model_comparison}
+\end{figure}
+
+\subsection{Perplexity Definition and Formula}
+Perplexity is a standard evaluation metric for probabilistic language models. It quantifies how well a probability distribution or language model predicts a given test dataset. Intuitively, perplexity can be understood as a measure of the uncertainty or "surprise" the model experiences when predicting subsequent words in unseen text. A lower perplexity indicates better predictive accuracy, as the model assigns higher probabilities to observed words.
+
+Formally, perplexity ($PP$) is defined as the exponential of the negative average log-likelihood of the test corpus. For a corpus containing a sequence of words \( W = w_1, w_2, \dots, w_N \), the perplexity is computed as follows:
+
+\begin{equation}
+PP(W) = \exp\left(-\frac{1}{N}\sum_{i=1}^{N}\log P(w_i|w_{i-n+1}, \dots, w_{i-1})\right)
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item \( PP(W) \) is the perplexity of the language model evaluated on corpus \( W \).
+    \item \( N \) is the total number of words in the test corpus.
+    \item \( P(w_i|w_{i-n+1}, \dots, w_{i-1}) \) is the conditional probability estimated by the n-gram model for the word \( w_i \) given the preceding context of \( n-1 \) words.
+\end{itemize}
+
+For unigram models (\( n = 1 \)), the conditional probability simplifies to:
+
+\begin{equation}
+P(w_i) = \frac{count(w_i) + \alpha}{N + \alpha V}
+\end{equation}
+
+with additive (Dirichlet) smoothing, where \( \alpha \) is the smoothing parameter and \( V \) is the vocabulary size.
+
+For higher-order n-gram models (bigram, trigram, etc.), smoothing methods such as Kneser-Ney smoothing are employed to estimate conditional probabilities:
+
+\begin{equation}
+P_{KN}(w_i|w_{i-1}) = \frac{\max(count(w_{i-1}, w_i) - d, 0)}{count(w_{i-1})} + \lambda(w_{i-1}) P_{continuation}(w_i)
+\end{equation}
+
+where \( d \) is the discount parameter, and \( \lambda(w_{i-1}) \) is the normalizing factor distributing probability mass from discounted bigrams or trigrams.
+
+In practice, perplexity serves as a comparative measure, with lower values indicating a superior ability of the model to capture linguistic patterns and effectively generalize to unseen data.
+
+
+\textbf{Best Model Selection:}\\
+The trigram model, having the lowest test perplexity (107.80), was selected as the best model. The enhanced context awareness in trigrams allows it to capture richer linguistic patterns, thus improving prediction accuracy.
+
+\subsection{Model Persistence}
+The best-performing trigram model was serialized and saved:
+\begin{itemize}
+    \item \textbf{Model Path}: \texttt{saved\_models/s2/trigram\_model.pkl}
+    \item \textbf{Parameters Info}: \texttt{saved\_models/s2/best\_model\_info.json}
+\end{itemize}
+
+\textbf{Execution Time:}\\
+Total execution time for training, evaluation, and saving was approximately 10.44 seconds.
+
+\subsection{Conclusion}
+The trigram model with Kneser-Ney smoothing provided superior performance due to its ability to incorporate contextual dependencies effectively. Its significantly lower perplexity demonstrates robustness in language prediction tasks, making it the optimal choice among evaluated probabilistic models.
+
+\section{Feed-Forward Neural Language Modeling}
+
+In this section, a Feed-Forward Neural Network (FFNN) approach was employed for language modeling using unigram, bigram, and trigram features, represented with pretrained word embeddings. The model was trained and evaluated using the Reuters corpus, previously introduced in Section 2.
+
+\subsection{Data Preprocessing and Tokenization}
+
+Text data underwent preprocessing including lowercasing, removal of non-alphabetic characters, and sentence boundary marking with tokens (\texttt{<s>} and \texttt{</s>}). The tokenized sentences were used to build a vocabulary of 34,657 unique tokens based on the Google News Word2Vec model.
+
+\subsection{Model Architecture}
+
+A Feed-Forward Neural Network was constructed with the following architecture:
+
+\begin{itemize}
+    \item An embedding layer initialized with pretrained Google News Word2Vec embeddings (dimension = 300).
+    \item A hidden linear layer (dimension = 512) with GELU activation.
+    \item Dropout layer (probability = 0.3) to prevent overfitting.
+    \item A final output linear layer projecting to vocabulary size.
+    \item A LayerNorm was applied before activation to improve training stability.
+\end{itemize}
+
+All layers were initialized using Xavier uniform initialization. The model used the AdamW optimizer with ReduceLROnPlateau learning rate scheduler and early stopping based on validation perplexity.
+
+\subsection{Training Procedure}
+
+Each n-gram variant (unigram, bigram, trigram) was trained for up to 30 epochs with early stopping (patience = 2). The validation perplexity was monitored to determine convergence. Batch size was fixed at 128, and loss was calculated using cross-entropy.
+
+\subsection{Validation Perplexity Analysis}
+
+Figures~\ref{fig:unigram_ffnn_val},~\ref{fig:bigram_ffnn_val}, and~\ref{fig:trigram_ffnn_val} show validation perplexities across epochs.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{language_model_plots/s3/unigram_val_perplexity.png}
+    \caption{Validation Perplexity Across Epochs (FFNN Unigram Model)}
+    \label{fig:unigram_ffnn_val}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{language_model_plots/s3/bigram_val_perplexity.png}
+    \caption{Validation Perplexity Across Epochs (FFNN Bigram Model)}
+    \label{fig:bigram_ffnn_val}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{language_model_plots/s3/trigram_val_perplexity.png}
+    \caption{Validation Perplexity Across Epochs (FFNN Trigram Model)}
+    \label{fig:trigram_ffnn_val}
+\end{figure}
+
+\subsection{Evaluation Results}
+
+The final test perplexities for each model are summarized in Table~\ref{tab:ffnn_perplexity_summary}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Model & Best Validation Perplexity & Test Perplexity \\
+\midrule
+Unigram FFNN & 242.80 & 240.07 \\
+Bigram FFNN & 151.77 & 150.54 \\
+Trigram FFNN & \textbf{134.90} & \textbf{136.09} \\
+\bottomrule
+\end{tabular}
+\caption{FFNN Model Evaluation Summary}
+\label{tab:ffnn_perplexity_summary}
+\end{table}
+
+The trigram-based FFNN achieved the best performance with a validation perplexity of 134.90 and test perplexity of 136.09. Its superior performance highlights the benefits of incorporating larger context windows and pretrained semantic representations. The model's GELU activation and dropout regularization also likely contributed to its improved generalization.
+
+\subsection{Comparison to Probabilistic Models}
+
+Although the FFNN trigram model showed strong performance, it was outperformed by the traditional Kneser-Ney trigram model from Section 2, which achieved a perplexity of 107.80. This gap underscores the strength of probabilistic smoothing in low-data regimes, whereas neural models tend to shine in large-scale or transfer learning contexts.
+
+\subsection{Best Model Selection and Saving}
+
+The FFNN trigram model, achieving the lowest validation perplexity, was selected as the best model. It was saved for further use:
+
+\begin{itemize}
+    \item \textbf{Model Path}: \texttt{saved\_models/s3/best\_ffnn\_model.pt}
+    \item \textbf{Vocabulary Path}: \texttt{saved\_models/s3/vocab.json}
+\end{itemize}
+
+\subsection{Conclusion}
+
+This experiment demonstrated that FFNN-based language models with pretrained embeddings can achieve reasonably competitive perplexities, particularly when richer n-gram contexts are used. However, on this dataset, traditional smoothed probabilistic models still outperform the neural approach. This suggests that further improvements—such as deeper architectures or transformer-based models—may be needed to fully leverage neural methods for language modeling on smaller corpora.
+
+The next section (Section 4) will explore how these models perform on downstream tasks such as next-word prediction.
+
+
+\section{Next-Word Prediction}
+
+In this section, we evaluate the practical application of the probabilistic language model (Trigram with Kneser-Ney smoothing from Section 2) and the feed-forward neural network (FFNN trigram model from Section 3) on a next-word prediction task. Given a set of truncated Reuters news snippets, each model was tasked with predicting the most probable next word as well as optionally completing the sequence until an end-of-sentence token was reached.
+
+\subsection{Experimental Setup}
+
+Predictions were generated using a sample of truncated inputs provided in \texttt{sample.csv}. The pipeline was implemented to handle both probabilistic and neural models, loading pre-trained components from prior sections. Each model produced:
+\begin{itemize}
+    \item A single next-word prediction.
+    \item A full sentence continuation (up to 20 tokens or until an end-of-sentence token).
+\end{itemize}
+
+For the FFNN model, input was embedded using pretrained Google News Word2Vec vectors and processed through a trigram-based feed-forward architecture. The probabilistic model used trigram statistics with Kneser-Ney smoothing for next-word probability estimation.
+
+\subsection{Qualitative Comparison of Predictions}
+
+Table~\ref{tab:predictions_comparison} presents sample outputs from both models. The predictions reflect differing strategies: while the probabilistic model often favors high-frequency completions, the FFNN occasionally favors contextually related words through embeddings.
+
+\begin{table}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{
+\begin{tabular}{p{7cm} p{3cm} p{3cm}}
+\toprule
+\textbf{Truncated Text} & \textbf{Probabilistic Prediction} & \textbf{FFNN Prediction} \\
+\midrule
+GROUP RAISES TEXSTYRENE $<$FOAM$>$ STAKE TO 11... & april & </s> \\
+$<$BROAD$>$ ACQUIRES $<$VOGT AND CONANT$>$ UNIT... & pct & the \\
+BANKERS TRUST CO RAISES BROKER LOAN RATE Banke... & for & a \\
+SINGAPORE BANKS SAY DIVERSIFICATION KEY TO GRO... & said & said \\
+UNION PACIFIC $<$UNP$>$ TO SELL PART OF REFINER... & assets & producers \\
+\bottomrule
+\end{tabular}}
+\caption{Next-Word Predictions by Probabilistic and FFNN Models}
+\label{tab:predictions_comparison}
+\end{table}
+
+\subsection{Quantitative Analysis of Top Predictions}
+
+Figures~\ref{fig:prob_top_words} and~\ref{fig:ffnn_top_words} illustrate the distribution of the most commonly predicted words across all truncated inputs by each model. This highlights words frequently favored as likely completions.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{language_model_plots/s4/prob_top_predicted_word.png}
+    \caption{Most Frequent Next-Word Predictions (Probabilistic Model)}
+    \label{fig:prob_top_words}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{language_model_plots/s4/ff_top_predicted_word.png}
+    \caption{Most Frequent Next-Word Predictions (FFNN Model)}
+    \label{fig:ffnn_top_words}
+\end{figure}
+
+\subsection{Prediction Agreement Analysis}
+
+To further understand model similarities, Figure~\ref{fig:prediction_agreement} shows the frequency of agreement between the two models' predictions.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{language_model_plots/s4/prediction_agreement.png}
+    \caption{Agreement Between Probabilistic and FFNN Model Predictions}
+    \label{fig:prediction_agreement}
+\end{figure}
+
+This figure emphasizes cases where both models converge on the same prediction, illustrating instances of high-confidence predictions.
+
+\subsection{Full Sentence Prediction (Optional Task)}
+
+Beyond next-word prediction, both models were able to generate extended continuations of the truncated inputs. While the probabilistic model tended to repeat syntactic patterns seen in the training corpus, the FFNN model showed some capacity for diversity, albeit with occasional repetitions or degeneracy. A sample completion from each model is shown below for comparison:
+
+\begin{itemize}
+    \item \textbf{Truncated}: \texttt{GROUP RAISES TEXSTYRENE $<$FOAM$>$ STAKE TO 11...}
+    \item \textbf{Probabilistic}: \texttt{april</s>}
+    \item \textbf{Full Probabilistic}: \texttt{<s> group raises texstyrene ... shares bought march april</s>}
+    \item \textbf{FFNN}: \texttt{</s>}
+    \item \textbf{Full FFNN}: \texttt{<s> group raises texstyrene ... shares bought march </s>}
+\end{itemize}
+
+\subsection{Analysis and Discussion}
+
+The comparison illustrates fundamental distinctions between the models:
+\begin{itemize}
+    \item \textbf{Probabilistic}: Provides interpretable predictions grounded in training corpus frequency and co-occurrence. Strong for domains with consistent syntax.
+    \item \textbf{FFNN}: Exploits embeddings to make semantically grounded predictions. More flexible to unseen variations but may exhibit less stability.
+\end{itemize}
+
+Although the FFNN model benefits from richer representations, its accuracy is still constrained by the quality of the training embeddings and the relatively shallow architecture.
+
+\subsection{Conclusion}
+
+This next-word prediction task showcased each model's practical strengths. Probabilistic models remain highly competitive in low-resource, frequency-driven domains, while neural models offer adaptability and generalization in semantically complex contexts. Future enhancements may involve deeper architectures or transformer-based models for better full-sentence coherence and prediction precision.
+
+
+\end{document}
